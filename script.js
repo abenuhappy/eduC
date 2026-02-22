@@ -22,7 +22,7 @@ function init() {
     }
 
     setupEventListeners();
-    renderCalendar();
+    renderList();
 }
 
 function setupEventListeners() {
@@ -36,12 +36,12 @@ function setupEventListeners() {
     // Month Selector
     document.getElementById('prevMonth').addEventListener('click', () => {
         currentDate.setMonth(currentDate.getMonth() - 1);
-        renderCalendar();
+        renderList();
     });
 
     document.getElementById('nextMonth').addEventListener('click', () => {
         currentDate.setMonth(currentDate.getMonth() + 1);
-        renderCalendar();
+        renderList();
     });
 
     // Modals
@@ -65,12 +65,6 @@ function switchTab(tabId) {
         view.classList.toggle('active', view.id === tabId);
         view.classList.toggle('hidden', view.id !== tabId);
     });
-
-    // Toggle Month Selector Visibility
-    const monthSelector = document.querySelector('.month-selector');
-    if (monthSelector) {
-        monthSelector.style.display = (tabId === 'calendar') ? 'flex' : 'none';
-    }
 }
 
 async function loadData() {
@@ -90,7 +84,7 @@ async function loadData() {
             alert("불러온 데이터가 없습니다.");
         }
 
-        renderCalendar();
+        renderList();
         renderVendors();
         renderStats();
     } catch (e) {
@@ -99,244 +93,85 @@ async function loadData() {
     }
 }
 
-function renderCalendar() {
+function renderList() {
     const year = currentDate.getFullYear();
     const month = currentDate.getMonth();
 
     // Update Header Label
     document.getElementById('currentMonthLabel').textContent = `${year}. ${(month + 1).toString().padStart(2, '0')}`;
 
-    const grid = document.getElementById('calendarGrid');
+    const grid = document.getElementById('expenseListGrid');
     grid.innerHTML = '';
 
-    // Calendar Building Logic
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
+    // Filter relevant expenses for this month
+    const monthlyExpenses = expenses.filter(e => {
+        const eDate = new Date(e.date);
+        return eDate.getFullYear() === year && eDate.getMonth() === month;
+    });
 
-    // Empty cells for previous month
-    for (let i = 0; i < firstDay.getDay(); i++) {
-        const cell = document.createElement('div');
-        cell.className = 'day-cell other-month';
-        grid.appendChild(cell);
-    }
+    // Group by Date
+    const grouped = {};
+    monthlyExpenses.forEach(e => {
+        const dateStr = e.date.substring(0, 10);
+        if (!grouped[dateStr]) grouped[dateStr] = [];
+        grouped[dateStr].push(e);
+    });
 
-    // Days
-    for (let d = 1; d <= lastDay.getDate(); d++) {
-        const cell = document.createElement('div');
-        cell.className = 'day-cell';
-        cell.innerHTML = `<span class="day-num">${d}</span>`;
+    // Sort dates descending
+    const sortedDates = Object.keys(grouped).sort((a, b) => new Date(b) - new Date(a));
 
-        // Calculate daily total
-        const dailyExpenses = expenses.filter(e => {
-            const eDate = new Date(e.date);
-            return eDate.getFullYear() === year && eDate.getMonth() === month && eDate.getDate() === d;
-        });
+    if (sortedDates.length === 0) {
+        grid.innerHTML = `<div style="text-align: center; color: #888; padding: 2rem;">이 달의 지출 내역이 없습니다.</div>`;
+    } else {
+        sortedDates.forEach(dateStr => {
+            const dateObj = new Date(dateStr);
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            const dayOfWeek = days[dateObj.getDay()];
 
-        if (dailyExpenses.length > 0) {
-            const vendorContainer = document.createElement('div');
-            vendorContainer.className = 'day-vendor-list';
+            // Calculate daily total
+            const dailyTotal = grouped[dateStr].reduce((sum, e) => sum + Number(e.amount), 0);
 
-            dailyExpenses.forEach(exp => {
-                const vendorEl = document.createElement('div');
-                vendorEl.className = 'day-vendor-item';
-                vendorEl.textContent = exp.vendor;
-                vendorContainer.appendChild(vendorEl);
+            const dateHeader = document.createElement('div');
+            dateHeader.className = 'list-date-header';
+            dateHeader.innerHTML = `
+                <span>${dateObj.getDate()}일 (${dayOfWeek})</span>
+                <span class="daily-total">${formatCurrency(dailyTotal)}</span>
+            `;
+            grid.appendChild(dateHeader);
+
+            const itemList = document.createElement('ul');
+            itemList.className = 'expense-list';
+
+            // Reuse .expense-item from CSS
+            grouped[dateStr].forEach(exp => {
+                const li = document.createElement('li');
+                li.className = 'expense-item';
+                li.innerHTML = `
+                    <div class="item-info">
+                        <span class="item-vendor">${exp.vendor}</span>
+                        <span class="item-desc">${exp.content}</span>
+                    </div>
+                    <div class="item-right">
+                        <span class="item-amount">${formatCurrency(exp.amount)}</span>
+                    </div>
+                `;
+                itemList.appendChild(li);
             });
-            cell.appendChild(vendorContainer);
-        }
-
-        // Check if today
-        const now = new Date();
-        if (year === now.getFullYear() && month === now.getMonth() && d === now.getDate()) {
-            cell.classList.add('today');
-        }
-
-        cell.addEventListener('click', () => {
-            openDayModal(new Date(year, month, d));
+            grid.appendChild(itemList);
         });
-
-        grid.appendChild(cell);
     }
 
     // Monthly Total
-    const monthlyTotal = expenses.filter(e => {
-        const eDate = new Date(e.date);
-        return eDate.getFullYear() === year && eDate.getMonth() === month;
-    }).reduce((sum, e) => sum + Number(e.amount), 0);
-
+    const monthlyTotal = monthlyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
     document.getElementById('monthlyTotal').textContent = formatCurrency(monthlyTotal);
+
+    // Update Stats tab summary as well
+    const statsTotalEl = document.getElementById('statsMonthlyTotal');
+    if (statsTotalEl) statsTotalEl.textContent = formatCurrency(monthlyTotal);
 }
 
-function openDayModal(date) {
-    const modal = document.getElementById('dayModal');
-    const dateStr = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')}`;
-    document.getElementById('dayModalDate').textContent = dateStr;
 
-    // Filter expenses for this day (Using consistent Date comparison)
-    const dailyExpenses = expenses.filter(e => {
-        const eDate = new Date(e.date);
-        return eDate.getFullYear() === date.getFullYear() &&
-            eDate.getMonth() === date.getMonth() &&
-            eDate.getDate() === date.getDate();
-    });
 
-    const list = document.getElementById('dayExpenseList');
-    list.innerHTML = '';
-
-    if (dailyExpenses.length === 0) {
-        list.innerHTML = `<li style="text-align: center; color: #888; padding: 1rem;">데이터 없음</li>`;
-    } else {
-        dailyExpenses.forEach(exp => {
-            const li = document.createElement('li');
-            li.className = 'expense-item';
-            li.innerHTML = `
-                <div class="item-info">
-                    <span class="item-vendor">${exp.vendor}</span>
-                    <span class="item-desc">${exp.category} | ${exp.content}</span>
-                </div>
-                <div class="item-right">
-                    <span class="item-amount">${formatCurrency(exp.amount)}</span>
-                </div>
-            `;
-            list.appendChild(li);
-        });
-    }
-
-    modal.classList.remove('hidden');
-}
-
-function openFormModal(defaultDate = null, expenseId = null) {
-    const modal = document.getElementById('formModal');
-    const form = document.getElementById('expenseForm');
-
-    // Reset form
-    form.reset();
-    document.getElementById('expenseId').value = '';
-    document.getElementById('formModalTitle').textContent = '지출 추가';
-
-    if (expenseId) {
-        // Edit Mode
-        // Use loose equality (==) because ID might be number from JSON but string from HTML attribute
-        const exp = expenses.find(e => e.id == expenseId);
-        if (exp) {
-            document.getElementById('expenseId').value = exp.id;
-            document.getElementById('inputDate').value = exp.date.substring(0, 10);
-            document.getElementById('inputVendor').value = exp.vendor;
-            document.getElementById('inputAmount').value = exp.amount;
-            document.getElementById('inputMethod').value = exp.method;
-            document.getElementById('inputContent').value = exp.content;
-
-            // Handle Category: Add option if it doesn't exist
-            const catSelect = document.getElementById('inputCategory');
-            const catVal = exp.category;
-            if (catVal && ![...catSelect.options].some(o => o.value === catVal)) {
-                const opt = document.createElement('option');
-                opt.value = catVal;
-                opt.textContent = catVal;
-                catSelect.appendChild(opt);
-            }
-            catSelect.value = catVal;
-
-            // Handle Cycle: Add option if it doesn't exist (e.g. "1M", "2M")
-            const cycleSelect = document.getElementById('inputCycle');
-            const cycleVal = exp.cycle;
-            if (cycleVal && ![...cycleSelect.options].some(o => o.value === cycleVal)) {
-                const opt = document.createElement('option');
-                opt.value = cycleVal;
-                opt.textContent = cycleVal;
-                cycleSelect.appendChild(opt);
-            }
-            cycleSelect.value = cycleVal;
-            document.getElementById('formModalTitle').textContent = '지출 수정';
-        }
-    } else if (defaultDate) {
-        document.getElementById('inputDate').value = defaultDate;
-    } else {
-        document.getElementById('inputDate').valueAsDate = new Date();
-    }
-    modal.classList.remove('hidden');
-}
-
-// Global functions for inline onclick handlers
-window.editExpense = (id) => {
-    document.getElementById('dayModal').classList.add('hidden');
-    openFormModal(null, id);
-};
-
-// Custom Confirm Modal Logic
-let pendingDeleteId = null;
-
-window.closeConfirmModal = () => {
-    document.getElementById('confirmModal').classList.add('hidden');
-    pendingDeleteId = null;
-};
-
-window.deleteExpense = (event, id) => {
-    event.stopPropagation();
-    event.preventDefault();
-
-    pendingDeleteId = id;
-    document.getElementById('confirmModal').classList.remove('hidden');
-};
-
-document.getElementById('confirmDeleteBtn').onclick = async () => {
-    if (!pendingDeleteId) return;
-
-    const btn = document.getElementById('confirmDeleteBtn');
-    const originalText = btn.textContent;
-    btn.textContent = '삭제 중...';
-    btn.disabled = true;
-
-    try {
-        await api.deleteExpense(pendingDeleteId);
-        alert('삭제되었습니다.');
-        closeConfirmModal();
-        document.getElementById('dayModal').classList.add('hidden');
-        loadData();
-    } catch (e) {
-        alert('삭제 실패: ' + e.message);
-        btn.textContent = originalText;
-        btn.disabled = false;
-    }
-};
-
-// Form Submission
-document.getElementById('expenseForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-
-    const id = document.getElementById('expenseId').value;
-    const expenseData = {
-        date: document.getElementById('inputDate').value,
-        vendor: document.getElementById('inputVendor').value,
-        category: document.getElementById('inputCategory').value,
-        amount: document.getElementById('inputAmount').value,
-        method: document.getElementById('inputMethod').value,
-        cycle: document.getElementById('inputCycle').value,
-        content: document.getElementById('inputContent').value
-    };
-
-    const submitBtn = document.querySelector('.btn-submit');
-    const originalText = submitBtn.textContent;
-    submitBtn.textContent = '저장 중...';
-    submitBtn.disabled = true;
-
-    try {
-        if (id) {
-            await api.updateExpense({ id, ...expenseData });
-            alert('수정되었습니다.');
-        } else {
-            await api.createExpense(expenseData);
-            alert('저장되었습니다.');
-        }
-        document.getElementById('formModal').classList.add('hidden');
-        loadData();
-    } catch (e) {
-        alert('저장 실패: ' + e.message);
-    } finally {
-        submitBtn.textContent = originalText;
-        submitBtn.disabled = false;
-    }
-});
 
 // Format numbers as currency
 function formatCurrency(amount) {
@@ -374,17 +209,21 @@ function renderVendors() {
         let swiperHTML = '';
         Object.keys(byYear).sort((a, b) => b - a).forEach(year => { // Descending years
             swiperHTML += `
-                <div class="year-chip" onclick="toggleVendorDetails(event, '${vendorName}', '${year}')">
+                <button class="year-chip" onclick="toggleVendorDetails(event, '${vendorName}', '${year}')">
                     ${year}년: ${formatCurrency(byYear[year].total)}
-                </div>
+                </button>
             `;
         });
+
+        // Compute lifetime total for this vendor
+        const lifetimeTotal = vendorExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
 
         card.innerHTML = `
             <div class="vendor-header">
                 <span class="vendor-name">${vendorName}</span>
+                <span class="vendor-total">${formatCurrency(lifetimeTotal)}</span>
             </div>
-            <div class="year-swiper">
+            <div class="year-swiper" id="years-${vendorName}">
                 ${swiperHTML}
             </div>
             <div id="details-${vendorName}" class="vendor-details hidden">
@@ -397,48 +236,34 @@ function renderVendors() {
 }
 
 window.toggleVendorDetails = (event, vendorName, year) => {
-    event.stopPropagation(); // Prevent card click if needed
-    // Simple implementation: Show list for that year in a modal or expand
-    // Let's use the dayModal simply reusing it or a new specific logic? 
-    // Requirement says "Click vendor card -> list". 
-    // Let's implement expanding logic or reuse the DayModal style list but inline.
+    event.stopPropagation();
 
-    // Changing approach based on "Click vendor card -> list"
-    // Let's create a dynamic list inside the card or open a modal.
-    // Let's use a Modal for cleaner UI as lists can be long.
+    const detailsDiv = document.getElementById(`details-${vendorName}`);
+
+    // If it's already open for the same year, close it
+    if (!detailsDiv.classList.contains('hidden') && detailsDiv.dataset.currentYear === year) {
+        detailsDiv.classList.add('hidden');
+        detailsDiv.dataset.currentYear = '';
+        return;
+    }
 
     const relevantExpenses = expenses.filter(e =>
         e.vendor === vendorName && new Date(e.date).getFullYear().toString() === year
     ).sort((a, b) => new Date(b.date) - new Date(a.date)); // Descending date
 
-    const modal = document.getElementById('dayModal'); // Reusing DayModal structure
-    document.getElementById('dayModalDate').textContent = `${vendorName} (${year}년)`;
-
-    const list = document.getElementById('dayExpenseList');
-    list.innerHTML = '';
-
+    let detailsHTML = '';
     relevantExpenses.forEach(exp => {
-        const li = document.createElement('li');
-        li.className = 'expense-item';
-        li.innerHTML = `
-            <div class="item-info">
-                <span class="item-vendor">${exp.date.substring(0, 10)}</span>
-                <span class="item-desc">${exp.method} | ${exp.content}</span>
-            </div>
-            <div class="item-right">
-                <span class="item-amount">${formatCurrency(exp.amount)}</span>
+        detailsHTML += `
+            <div class="vendor-detail-item">
+                <span class="vendor-detail-date">${exp.date.substring(0, 10)}</span>
+                <span class="vendor-detail-amount">${formatCurrency(exp.amount)}</span>
             </div>
         `;
-        list.appendChild(li);
     });
 
-    modal.classList.remove('hidden');
-    const closeBtn = modal.querySelector('.close-modal');
-    const originalClose = closeBtn.onclick; // This might be tricky with addEventListener
-    // Actually dayModal logic sets onclick for dayAddBtn every time it opens.
-    // The close button just hides hidden class.
-    // We need to ensure when opened as "Day View", the add button is visible.
-    // Let's update openDayModal to ensure it shows the button.
+    detailsDiv.innerHTML = detailsHTML;
+    detailsDiv.classList.remove('hidden');
+    detailsDiv.dataset.currentYear = year;
 }
 
 let monthlyChart = null;
@@ -458,8 +283,8 @@ function getColorForValue(value, max) {
     // Green is approx 120deg, Red is 0deg.
     // Let's vary Hue from 120 (Green) down to 0 (Red).
 
-    const hue = ((1 - ratio) * 120).toString(10);
-    return `hsl(${hue}, 70%, 60%)`;
+    const hue = ((1 - ratio) * 100 + 200).toString(10); // From 200 (Blue, low expense) to 300 (Purple, high expense)
+    return `hsl(${hue}, 80%, 65%)`;
 }
 
 function renderStats() {
@@ -511,7 +336,8 @@ function renderStats() {
                     const max = Math.max(...values);
                     return getColorForValue(context.raw, max);
                 },
-                borderRadius: 4
+                borderRadius: 6,
+                borderSkipped: false
             }]
         },
         options: {
@@ -522,6 +348,7 @@ function renderStats() {
             scales: {
                 x: {
                     beginAtZero: true,
+                    grid: { color: '#f0f0f0' },
                     ticks: {
                         callback: function (value) {
                             if (value === 0) return '0';
@@ -530,6 +357,7 @@ function renderStats() {
                     }
                 },
                 y: {
+                    grid: { display: false },
                     ticks: { autoSkip: false } // Force show all months
                 }
             },
@@ -582,7 +410,8 @@ function renderStats() {
                     const max = Math.max(...values);
                     return getColorForValue(context.raw, max);
                 },
-                borderRadius: 4
+                borderRadius: 6,
+                borderSkipped: false
             }]
         },
         options: {
@@ -593,6 +422,7 @@ function renderStats() {
             scales: {
                 x: {
                     beginAtZero: true,
+                    grid: { color: '#f0f0f0' },
                     ticks: {
                         callback: function (value) {
                             if (value === 0) return '0';
@@ -601,6 +431,7 @@ function renderStats() {
                     }
                 },
                 y: {
+                    grid: { display: false },
                     ticks: { autoSkip: false } // Force show all vendors
                 }
             },
@@ -656,7 +487,8 @@ function renderStats() {
                     const max = Math.max(...values);
                     return getColorForValue(context.raw, max);
                 },
-                borderRadius: 4
+                borderRadius: 6,
+                borderSkipped: false
             }]
         },
         options: {
@@ -667,6 +499,7 @@ function renderStats() {
             scales: {
                 x: {
                     beginAtZero: true,
+                    grid: { color: '#f0f0f0' },
                     ticks: {
                         callback: function (value) {
                             if (value === 0) return '0';
@@ -675,6 +508,7 @@ function renderStats() {
                     }
                 },
                 y: {
+                    grid: { display: false },
                     ticks: { autoSkip: false }
                 }
             },
