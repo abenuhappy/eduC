@@ -18,11 +18,12 @@ function init() {
         loadData();
     } else {
         console.warn("API_URL not set yet. Waiting for configuration.");
-        // alert("프로젝트 설정이 필요합니다. API.js 파일에 Web App URL을 입력해주세요.");
+        // Hide loading immediately if no API configured
+        document.getElementById('loadingOverlay').classList.add('hidden');
+        renderList();
     }
 
     setupEventListeners();
-    renderList();
 }
 
 function setupEventListeners() {
@@ -68,7 +69,8 @@ function switchTab(tabId) {
 }
 
 async function loadData() {
-    // Show loading?
+    const overlay = document.getElementById('loadingOverlay');
+    overlay.classList.remove('hidden');
     console.log("Fetching data...");
 
     try {
@@ -90,6 +92,8 @@ async function loadData() {
     } catch (e) {
         console.error(e);
         alert("데이터를 불러오는데 실패했습니다: " + e.message);
+    } finally {
+        overlay.classList.add('hidden');
     }
 }
 
