@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Expense Tracker</title>
+    <title>카드 거래처 일별 관리 | Expense Tracker</title>
     <link rel="stylesheet" href="style.css">
     <!-- Chart.js for Statistics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -16,32 +16,33 @@
 
     <header>
         <div class="header-content">
-            <h1>Expense Tracker</h1>
+            <h1>카드 거래처 일별 관리</h1>
+            <p class="header-subtitle">Expense Tracker</p>
         </div>
-        <nav>
-            <button class="nav-btn active" data-tab="calendar">월별</button>
-            <button class="nav-btn" data-tab="list">내역</button>
-            <button class="nav-btn" data-tab="vendors">거래처</button>
-            <button class="nav-btn" data-tab="stats">통계</button>
+        <nav role="tablist" aria-label="메인 메뉴">
+            <button type="button" class="nav-btn active" data-tab="calendar" role="tab" aria-selected="true">월별</button>
+            <button type="button" class="nav-btn" data-tab="list" role="tab" aria-selected="false">내역</button>
+            <button type="button" class="nav-btn" data-tab="vendors" role="tab" aria-selected="false">거래처</button>
+            <button type="button" class="nav-btn" data-tab="stats" role="tab" aria-selected="false" id="stats-tab">통계</button>
         </nav>
     </header>
 
     <!-- Loading Overlay -->
-    <div id="loadingOverlay">
+    <div id="loadingOverlay" role="status" aria-live="polite" aria-label="데이터 로딩 중">
         <div class="loading-spinner"></div>
         <p>데이터를 불러오는 중...</p>
     </div>
 
     <main id="app">
         <!-- Shared Month Selector -->
-        <div id="sharedMonthSelector" class="month-selector" style="margin-bottom: 1rem;">
-            <button id="prevMonth">&lt;</button>
-            <span id="currentMonthLabel">2024. 01</span>
-            <button id="nextMonth">&gt;</button>
+        <div id="sharedMonthSelector" class="month-selector" style="margin-bottom: 1rem;" aria-label="월 선택">
+            <button type="button" id="prevMonth" aria-label="이전 달">&lt;</button>
+            <span id="currentMonthLabel" aria-live="polite">2024. 01</span>
+            <button type="button" id="nextMonth" aria-label="다음 달">&gt;</button>
         </div>
 
         <!-- Calendar View (Monthly) -->
-        <section id="calendar" class="view active">
+        <section id="calendar" class="view active" role="tabpanel" aria-label="월별 캘린더">
             <div id="calendarGrid" class="calendar-grid">
                 <!-- Javascript will populate this -->
             </div>
@@ -51,9 +52,9 @@
         </section>
 
         <!-- List View -->
-        <section id="list" class="view hidden">
+        <section id="list" class="view hidden" role="tabpanel" aria-label="내역 목록">
             <div class="monthly-summary" style="margin-top: 0; margin-bottom: 1rem;">
-                <span>이번 달 총 지출:</span>
+                <span>선택한 달 총 지출:</span>
                 <span id="monthlyTotal" class="amount">0원</span>
             </div>
             <div id="expenseListGrid" class="expense-list-grid">
@@ -62,16 +63,16 @@
         </section>
 
         <!-- Vendors View -->
-        <section id="vendors" class="view hidden">
+        <section id="vendors" class="view hidden" role="tabpanel" aria-label="거래처 목록">
             <div id="vendorList" class="vendor-list">
                 <!-- Javascript will populate vendor cards -->
             </div>
         </section>
 
         <!-- Stats View -->
-        <section id="stats" class="view hidden">
+        <section id="stats" class="view hidden" role="tabpanel" aria-labelledby="stats-tab" aria-label="통계">
             <div class="monthly-summary" style="margin-top: 0; margin-bottom: 2rem;">
-                <span>이번 달 총 지출:</span>
+                <span>선택한 달 총 지출:</span>
                 <span id="statsMonthlyTotal" class="amount">0원</span>
             </div>
             <div class="chart-container">
@@ -94,9 +95,6 @@
             </div>
         </section>
     </main>
-
-    <!-- Floating Action Button for Adding Expense -->
-    <!-- Floating Action Button Removed -->
 
     <!-- Modals Removed -->
 

@@ -82,8 +82,15 @@ header {
 }
 
 h1 {
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     font-weight: 700;
+}
+
+.header-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-top: 0.15rem;
 }
 
 .month-selector {
@@ -154,8 +161,7 @@ main {
     padding: 1rem;
     max-width: 800px;
     margin: 0 auto;
-    padding-bottom: 80px;
-    /* Space for FAB */
+    padding-bottom: 2rem;
     width: 100%;
 }
 
@@ -259,11 +265,15 @@ main {
     justify-content: space-between;
     padding: 0.8rem 1rem;
     background-color: #E3F2FD;
-    /* light blue */
     border-radius: 8px;
     margin-top: 1rem;
     margin-bottom: 0.5rem;
     font-weight: 600;
+    color: var(--primary-color);
+}
+
+.list-date-header .daily-total {
+    font-weight: 700;
     color: var(--primary-color);
 }
 
@@ -337,8 +347,17 @@ main {
 /* Vendor List */
 .vendor-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
     gap: 1.5rem;
+}
+
+.vendor-list-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 3rem 1rem;
+    background-color: var(--card-bg);
+    border-radius: 12px;
+    border: 1px dashed var(--border-color);
 }
 
 .vendor-card {
@@ -451,8 +470,13 @@ main {
 .canvas-wrapper {
     position: relative;
     height: 400px;
-    /* Specific height for 12 items */
     width: 100%;
+}
+
+@media (max-width: 600px) {
+    .canvas-wrapper {
+        height: 280px;
+    }
 }
 
 .chart-container h3 {
@@ -461,7 +485,6 @@ main {
     color: var(--text-muted);
 }
 
-/* Responsive adjustments */
 @media (max-width: 600px) {
     main {
         padding: 0.5rem;
@@ -485,5 +508,9 @@ main {
 
     .chart-container {
         padding: 0.5rem;
+    }
+
+    .calendar-cell {
+        min-height: 70px;
     }
 }

@@ -49,14 +49,16 @@ function setupEventListeners() {
         if (typeof clearCalendarDetails === 'function') clearCalendarDetails();
     });
 
-    // Modals
-    document.querySelectorAll('.close-modal').forEach(btn => {
-        btn.addEventListener('click', () => {
-            btn.closest('.modal').classList.add('hidden');
-        });
-    });
+    // Modals (removed)
 
-    // FAB Removed
+    // Delegate: year chip clicks in vendor list (single listener)
+    document.getElementById('vendorList').addEventListener('click', (e) => {
+        const btn = e.target.closest('.year-chip[data-vendor][data-year]');
+        if (!btn) return;
+        const card = btn.closest('.vendor-card');
+        const detailsDiv = card ? card.querySelector('.vendor-details') : null;
+        if (detailsDiv) toggleVendorDetails(e, btn.dataset.vendor, btn.dataset.year, detailsDiv);
+    });
 }
 
 function switchTab(tabId) {
@@ -74,12 +76,17 @@ function switchTab(tabId) {
     // Toggle month selector
     const monthSelector = document.getElementById('sharedMonthSelector');
     if (monthSelector) {
-        if (tabId === 'calendar' || tabId === 'list') {
+        if (tabId === 'calendar' || tabId === 'list' || tabId === 'stats') {
             monthSelector.classList.remove('hidden');
         } else {
             monthSelector.classList.add('hidden');
         }
     }
+
+    // Update aria-selected for tabs
+    document.querySelectorAll('.nav-btn[role="tab"]').forEach(btn => {
+        btn.setAttribute('aria-selected', btn.dataset.tab === tabId ? 'true' : 'false');
+    });
 }
 
 async function loadData() {
@@ -319,6 +326,12 @@ function formatCurrency(amount) {
     return new Intl.NumberFormat('ko-KR').format(amount) + '원';
 }
 
+// Format date for display (YYYY.MM.DD)
+function formatDateKor(dateStr) {
+    if (!dateStr || dateStr.length < 10) return dateStr;
+    return dateStr.replace(/-/g, '.');
+}
+
 function renderVendors() {
     const list = document.getElementById('vendorList');
     list.innerHTML = '';
@@ -330,7 +343,13 @@ function renderVendors() {
         vendors[e.vendor].push(e);
     });
 
-    Object.keys(vendors).sort().forEach(vendorName => {
+    const vendorNames = Object.keys(vendors).sort();
+    if (vendorNames.length === 0) {
+        list.innerHTML = `<div class="vendor-list-empty">거래처 데이터가 없습니다.<br>Google 시트에서 데이터를 불러온 후 다시 시도해 주세요.</div>`;
+        return;
+    }
+
+    vendorNames.forEach(vendorName => {
         const vendorExpenses = vendors[vendorName];
 
         // Group by Year
@@ -348,9 +367,9 @@ function renderVendors() {
 
         // Create Swiper for Years
         let swiperHTML = '';
-        Object.keys(byYear).sort((a, b) => b - a).forEach(year => { // Descending years
+        Object.keys(byYear).sort((a, b) => b - a).forEach(year => {
             swiperHTML += `
-                <button class="year-chip" onclick="toggleVendorDetails(event, '${vendorName}', '${year}')">
+                <button type="button" class="year-chip" data-vendor="${escapeAttr(vendorName)}" data-year="${escapeAttr(year)}">
                     ${year}년: ${formatCurrency(byYear[year].total)}
                 </button>
             `;
@@ -361,13 +380,13 @@ function renderVendors() {
 
         card.innerHTML = `
             <div class="vendor-header">
-                <span class="vendor-name">${vendorName}</span>
+                <span class="vendor-name">${escapeHtml(vendorName)}</span>
                 <span class="vendor-total">${formatCurrency(lifetimeTotal)}</span>
             </div>
-            <div class="year-swiper" id="years-${vendorName}">
+            <div class="year-swiper">
                 ${swiperHTML}
             </div>
-            <div id="details-${vendorName}" class="vendor-details hidden">
+            <div class="vendor-details hidden" data-vendor="${escapeAttr(vendorName)}">
                 <!-- Details will be populated here -->
             </div>
         `;
@@ -376,10 +395,22 @@ function renderVendors() {
     });
 }
 
-window.toggleVendorDetails = (event, vendorName, year) => {
-    event.stopPropagation();
+function escapeAttr(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML.replace(/"/g, '&quot;');
+}
 
-    const detailsDiv = document.getElementById(`details-${vendorName}`);
+function escapeHtml(str) {
+    if (str == null) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+window.toggleVendorDetails = (event, vendorName, year, detailsDiv) => {
+    if (event) event.stopPropagation();
+    if (!detailsDiv) return;
 
     // If it's already open for the same year, close it
     if (!detailsDiv.classList.contains('hidden') && detailsDiv.dataset.currentYear === year) {
@@ -394,9 +425,10 @@ window.toggleVendorDetails = (event, vendorName, year) => {
 
     let detailsHTML = '';
     relevantExpenses.forEach(exp => {
+        const dateLabel = formatDateKor(exp.date.substring(0, 10));
         detailsHTML += `
             <div class="vendor-detail-item">
-                <span class="vendor-detail-date">${exp.date.substring(0, 10)}</span>
+                <span class="vendor-detail-date">${dateLabel}</span>
                 <span class="vendor-detail-amount">${formatCurrency(exp.amount)}</span>
             </div>
         `;
