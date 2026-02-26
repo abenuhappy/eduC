@@ -38,11 +38,15 @@ function setupEventListeners() {
     document.getElementById('prevMonth').addEventListener('click', () => {
         currentDate.setMonth(currentDate.getMonth() - 1);
         renderList();
+        if (typeof renderCalendar === 'function') renderCalendar();
+        if (typeof clearCalendarDetails === 'function') clearCalendarDetails();
     });
 
     document.getElementById('nextMonth').addEventListener('click', () => {
         currentDate.setMonth(currentDate.getMonth() + 1);
         renderList();
+        if (typeof renderCalendar === 'function') renderCalendar();
+        if (typeof clearCalendarDetails === 'function') clearCalendarDetails();
     });
 
     // Modals
@@ -66,6 +70,16 @@ function switchTab(tabId) {
         view.classList.toggle('active', view.id === tabId);
         view.classList.toggle('hidden', view.id !== tabId);
     });
+
+    // Toggle month selector
+    const monthSelector = document.getElementById('sharedMonthSelector');
+    if (monthSelector) {
+        if (tabId === 'calendar' || tabId === 'list') {
+            monthSelector.classList.remove('hidden');
+        } else {
+            monthSelector.classList.add('hidden');
+        }
+    }
 }
 
 async function loadData() {
@@ -86,6 +100,7 @@ async function loadData() {
             alert("불러온 데이터가 없습니다.");
         }
 
+        renderCalendar();
         renderList();
         renderVendors();
         renderStats();
@@ -176,6 +191,128 @@ function renderList() {
 
 
 
+
+function clearCalendarDetails() {
+    const detailsContainer = document.getElementById('calendarDetails');
+    if (detailsContainer) {
+        detailsContainer.innerHTML = `<div style="text-align: center; color: #888; padding: 2rem;">날짜를 선택하면 거래 내역이 표시됩니다.</div>`;
+    }
+}
+
+function renderCalendar() {
+    const year = currentDate.getFullYear();
+    const month = currentDate.getMonth();
+
+    const grid = document.getElementById('calendarGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    // Headers
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
+    days.forEach((day, index) => {
+        const header = document.createElement('div');
+        header.className = `calendar-header-cell ${index === 0 ? 'sun' : index === 6 ? 'sat' : ''}`;
+        header.textContent = day;
+        grid.appendChild(header);
+    });
+
+    // First day of month
+    const firstDay = new Date(year, month, 1).getDay();
+    // Days in month
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    // Empty cells before start
+    for (let i = 0; i < firstDay; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'calendar-cell empty';
+        grid.appendChild(cell);
+    }
+
+    // Filter relevant expenses for this month
+    const monthlyExpenses = expenses.filter(e => {
+        const eDate = new Date(e.date);
+        return eDate.getFullYear() === year && eDate.getMonth() === month;
+    });
+
+    // Group by Date for quick lookup (unique vendors per date)
+    const grouped = {};
+    monthlyExpenses.forEach(e => {
+        const dateStr = e.date.substring(0, 10);
+        if (!grouped[dateStr]) grouped[dateStr] = new Set();
+        grouped[dateStr].add(e.vendor);
+    });
+
+    // Days cells
+    for (let day = 1; day <= daysInMonth; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'calendar-cell';
+        
+        const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
+        cell.dataset.date = dateStr;
+
+        const dateEl = document.createElement('div');
+        dateEl.className = 'calendar-date';
+        dateEl.textContent = day;
+        cell.appendChild(dateEl);
+
+        // Add vendors if any
+        if (grouped[dateStr]) {
+            grouped[dateStr].forEach(vendor => {
+                const vTag = document.createElement('div');
+                vTag.className = 'calendar-vendor-text';
+                vTag.textContent = vendor;
+                cell.appendChild(vTag);
+            });
+        }
+
+        cell.addEventListener('click', () => {
+            // Remove active class from all cells
+            document.querySelectorAll('.calendar-cell').forEach(c => c.classList.remove('active'));
+            cell.classList.add('active');
+            renderCalendarDetails(dateStr);
+        });
+
+        grid.appendChild(cell);
+    }
+}
+
+function renderCalendarDetails(dateStr) {
+    const detailsContainer = document.getElementById('calendarDetails');
+    if (!detailsContainer) return;
+
+    const dailyExpenses = expenses.filter(e => e.date.substring(0, 10) === dateStr);
+
+    if (dailyExpenses.length === 0) {
+        detailsContainer.innerHTML = `<div style="text-align: center; color: #888; padding: 2rem;">선택한 날짜에 거래 내역이 없습니다.</div>`;
+        return;
+    }
+
+    // Display them similarly to list view
+    const dateObj = new Date(dateStr);
+    const days = ['일', '월', '화', '수', '목', '금', '토'];
+    const dayOfWeek = days[dateObj.getDay()];
+    const dailyTotal = dailyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
+
+    detailsContainer.innerHTML = `
+        <div class="list-date-header">
+            <span>${dateObj.getDate()}일 (${dayOfWeek})</span>
+            <span class="daily-total">${formatCurrency(dailyTotal)}</span>
+        </div>
+        <ul class="expense-list">
+            ${dailyExpenses.map(exp => `
+                <li class="expense-item">
+                    <div class="item-info">
+                        <span class="item-vendor">${exp.vendor}</span>
+                        <span class="item-desc">${exp.content}</span>
+                    </div>
+                    <div class="item-right">
+                        <span class="item-amount">${formatCurrency(exp.amount)}</span>
+                    </div>
+                </li>
+            `).join('')}
+        </ul>
+    `;
+}
 
 // Format numbers as currency
 function formatCurrency(amount) {

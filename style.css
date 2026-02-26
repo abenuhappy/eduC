@@ -184,6 +184,75 @@ main {
     display: none !important;
 }
 
+/* Calendar View */
+.calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1px;
+    background-color: var(--border-color);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.calendar-header-cell {
+    background-color: #f8f9fa;
+    text-align: center;
+    padding: 0.5rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-color);
+}
+
+.calendar-header-cell.sun { color: var(--danger-color); }
+.calendar-header-cell.sat { color: var(--primary-color); }
+
+.calendar-cell {
+    background-color: var(--card-bg);
+    min-height: 80px;
+    padding: 0.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.calendar-cell:hover {
+    background-color: #f1f5f9;
+}
+
+.calendar-cell.active {
+    background-color: #e0f2fe;
+    box-shadow: inset 0 0 0 2px var(--primary-color);
+}
+
+.calendar-cell.empty {
+    background-color: #fafafa;
+    cursor: default;
+}
+
+.calendar-date {
+    font-size: 0.85rem;
+    font-weight: 500;
+    align-self: flex-start;
+    margin-bottom: 0.2rem;
+}
+
+.calendar-cell:nth-child(7n+1) .calendar-date { color: var(--danger-color); }
+.calendar-cell:nth-child(7n) .calendar-date { color: var(--primary-color); }
+
+.calendar-vendor-text {
+    font-size: 0.7rem;
+    background-color: #e2e8f0;
+    color: #334155;
+    padding: 2px 4px;
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* Expense List View */
 .list-date-header {
     display: flex;

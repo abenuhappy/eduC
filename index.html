@@ -19,7 +19,8 @@
             <h1>Expense Tracker</h1>
         </div>
         <nav>
-            <button class="nav-btn active" data-tab="list">내역</button>
+            <button class="nav-btn active" data-tab="calendar">월별</button>
+            <button class="nav-btn" data-tab="list">내역</button>
             <button class="nav-btn" data-tab="vendors">거래처</button>
             <button class="nav-btn" data-tab="stats">통계</button>
         </nav>
@@ -32,13 +33,25 @@
     </div>
 
     <main id="app">
-        <!-- List View -->
-        <section id="list" class="view active">
-            <div class="month-selector" style="margin-bottom: 1rem;">
-                <button id="prevMonth">&lt;</button>
-                <span id="currentMonthLabel">2024. 01</span>
-                <button id="nextMonth">&gt;</button>
+        <!-- Shared Month Selector -->
+        <div id="sharedMonthSelector" class="month-selector" style="margin-bottom: 1rem;">
+            <button id="prevMonth">&lt;</button>
+            <span id="currentMonthLabel">2024. 01</span>
+            <button id="nextMonth">&gt;</button>
+        </div>
+
+        <!-- Calendar View (Monthly) -->
+        <section id="calendar" class="view active">
+            <div id="calendarGrid" class="calendar-grid">
+                <!-- Javascript will populate this -->
             </div>
+            <div id="calendarDetails" class="expense-list-grid" style="margin-top: 1rem;">
+                <div style="text-align: center; color: #888; padding: 2rem;">날짜를 선택하면 거래 내역이 표시됩니다.</div>
+            </div>
+        </section>
+
+        <!-- List View -->
+        <section id="list" class="view hidden">
             <div class="monthly-summary" style="margin-top: 0; margin-bottom: 1rem;">
                 <span>이번 달 총 지출:</span>
                 <span id="monthlyTotal" class="amount">0원</span>
