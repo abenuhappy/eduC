@@ -44,16 +44,22 @@
     </div>
 
     <main id="app">
-        <!-- Shared Month Selector -->
-        <div id="sharedMonthSelector" class="month-selector" aria-label="월 선택">
-            <button type="button" id="prevMonth" aria-label="이전 달">
+        <!-- Shared Month Selector & Summary Hero Card -->
+        <div id="sharedMonthSelector" class="month-hero-card" aria-label="월 선택 및 합계">
+            <button type="button" id="prevMonth" class="month-nav-btn" aria-label="이전 달">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="15 18 9 12 15 6"></polyline>
                 </svg>
             </button>
-            <span id="currentMonthLabel" aria-live="polite">2024. 01</span>
-            <button type="button" id="nextMonth" aria-label="다음 달">
+            <div class="month-hero-center">
+                <span id="currentMonthLabel" aria-live="polite">2024. 01</span>
+                <div class="month-hero-summary">
+                    <span id="monthlyTotal" class="amount">0원</span>
+                    <span id="monthlyDelta" class="delta-badge neutral hidden"></span>
+                </div>
+            </div>
+            <button type="button" id="nextMonth" class="month-nav-btn" aria-label="다음 달">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="9 18 15 12 9 6"></polyline>
@@ -63,13 +69,6 @@
 
         <!-- Calendar View (Monthly) -->
         <section id="calendar" class="view active" role="tabpanel" aria-label="월별 캘린더">
-            <div class="calendar-summary-bar">
-                <span class="summary-label">월 합계</span>
-                <div class="calendar-summary-right">
-                    <span id="calendarMonthlyTotal" class="calendar-summary-amount">0원</span>
-                    <span id="calendarMonthlyDelta" class="delta-badge neutral hidden"></span>
-                </div>
-            </div>
             <div id="calendarGrid" class="calendar-grid">
                 <!-- Javascript will populate this -->
             </div>
@@ -80,13 +79,6 @@
 
         <!-- List View -->
         <section id="list" class="view hidden" role="tabpanel" aria-label="내역 목록">
-            <div class="monthly-summary hero-summary">
-                <div class="summary-top">
-                    <span class="summary-label">선택한 달 총 지출</span>
-                    <span id="monthlyDelta" class="delta-badge neutral hidden"></span>
-                </div>
-                <span id="monthlyTotal" class="amount">0원</span>
-            </div>
             <div id="expenseListGrid" class="expense-list-grid">
                 <!-- Javascript will populate this -->
             </div>
@@ -101,13 +93,6 @@
 
         <!-- Stats View -->
         <section id="stats" class="view hidden" role="tabpanel" aria-labelledby="stats-tab" aria-label="통계">
-            <div class="monthly-summary hero-summary">
-                <div class="summary-top">
-                    <span class="summary-label">선택한 달 총 지출</span>
-                    <span id="statsMonthlyDelta" class="delta-badge neutral hidden"></span>
-                </div>
-                <span id="statsMonthlyTotal" class="amount">0원</span>
-            </div>
             <div class="chart-container">
                 <div class="chart-header">
                     <h3>월별 추이</h3>

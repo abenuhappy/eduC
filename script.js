@@ -195,12 +195,6 @@ function renderList() {
     const monthlyTotal = monthlyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
     document.getElementById('monthlyTotal').textContent = formatCurrency(monthlyTotal);
 
-    const statsTotalEl = document.getElementById('statsMonthlyTotal');
-    if (statsTotalEl) statsTotalEl.textContent = formatCurrency(monthlyTotal);
-
-    const calendarTotalEl = document.getElementById('calendarMonthlyTotal');
-    if (calendarTotalEl) calendarTotalEl.textContent = formatCurrency(monthlyTotal);
-
     const prevDate = new Date(year, month - 1, 1);
     const prevTotal = expenses
         .filter(e => {
@@ -210,8 +204,6 @@ function renderList() {
         .reduce((sum, e) => sum + Number(e.amount), 0);
 
     updateDeltaBadge(document.getElementById('monthlyDelta'), monthlyTotal, prevTotal);
-    updateDeltaBadge(document.getElementById('statsMonthlyDelta'), monthlyTotal, prevTotal);
-    updateDeltaBadge(document.getElementById('calendarMonthlyDelta'), monthlyTotal, prevTotal);
 }
 
 function updateDeltaBadge(el, currentTotal, prevTotal) {

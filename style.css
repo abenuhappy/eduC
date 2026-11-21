@@ -211,29 +211,38 @@ main {
     display: none !important;
 }
 
-/* Shared Month Selector */
-.month-selector {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    background-color: var(--card-bg);
-    padding: 0.6rem 0.75rem;
+/* Shared Month Hero Card */
+.month-hero-card {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFF 100%);
+    padding: 0.95rem 1rem 1.05rem;
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
     border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-md);
     margin-bottom: 1rem;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.month-hero-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
 }
 
 #currentMonthLabel {
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: 1.7rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
     color: var(--text-color);
     font-variant-numeric: tabular-nums;
+    line-height: 1.2;
 }
 
-.month-selector button {
+.month-nav-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -247,79 +256,55 @@ main {
     transition: background-color 0.18s, color 0.18s, border-color 0.18s, transform 0.12s;
 }
 
-.month-selector button:hover {
+.month-nav-btn:hover {
     background-color: var(--primary-soft);
     color: var(--primary-color);
     border-color: var(--primary-border);
 }
 
-.month-selector button:active {
+.month-nav-btn:active {
     transform: scale(0.95);
 }
 
-.month-selector button:focus-visible {
+.month-nav-btn:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
 }
 
-/* Hero Monthly Summary Card */
-.monthly-summary.hero-summary {
-    background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFF 100%);
-    padding: 1.35rem 1.5rem;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-md);
-    margin-bottom: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-}
-
-.summary-top {
+.month-hero-summary {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    justify-content: center;
+    gap: 0.55rem;
     flex-wrap: wrap;
 }
 
-.summary-label {
-    font-size: 0.88rem;
-    font-weight: 600;
+.month-hero-summary .amount {
     color: var(--text-secondary);
-}
-
-.monthly-summary .amount {
-    color: var(--text-color);
-    font-weight: 800;
-    font-size: 1.85rem;
-    letter-spacing: -0.03em;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
-    line-height: 1.2;
+    line-height: 1.3;
 }
 
 .delta-badge {
     display: inline-flex;
     align-items: center;
-    padding: 0.22rem 0.65rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: 0.7rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
 .delta-badge.up {
-    background-color: var(--danger-soft);
     color: var(--danger-color);
 }
 
 .delta-badge.down {
-    background-color: var(--success-soft);
     color: #059669;
 }
 
 .delta-badge.neutral {
-    background-color: #F1F5F9;
     color: var(--text-secondary);
 }
 
@@ -335,40 +320,6 @@ main {
 }
 
 /* Calendar View */
-.calendar-summary-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    background: linear-gradient(135deg, #FFFFFF 0%, #F8FAFF 100%);
-    padding: 0.85rem 1.15rem;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-sm);
-    margin-bottom: 0.85rem;
-    flex-wrap: wrap;
-}
-
-.calendar-summary-right {
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-}
-
-.calendar-summary-bar .delta-badge {
-    background-color: transparent;
-    padding: 0;
-    border-radius: 0;
-}
-
-.calendar-summary-amount {
-    font-size: 1.2rem;
-    font-weight: 800;
-    color: var(--text-color);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-}
-
 .calendar-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -722,15 +673,15 @@ main {
         padding: 0.85rem;
     }
 
-    .monthly-summary.hero-summary {
-        padding: 1.1rem 1.15rem;
+    .month-hero-card {
+        padding: 0.85rem 0.85rem 0.95rem;
     }
 
-    .monthly-summary .amount {
-        font-size: 1.55rem;
+    #currentMonthLabel {
+        font-size: 1.45rem;
     }
 
-    .month-selector button {
+    .month-nav-btn {
         width: 34px;
         height: 34px;
     }
