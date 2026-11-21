@@ -147,7 +147,7 @@ function renderList() {
     const sortedDates = Object.keys(grouped).sort((a, b) => new Date(b) - new Date(a));
 
     if (sortedDates.length === 0) {
-        grid.innerHTML = `<div style="text-align: center; color: #888; padding: 2rem;">이 달의 지출 내역이 없습니다.</div>`;
+        grid.innerHTML = `<div class="empty-state">이 달의 지출 내역이 없습니다.</div>`;
     } else {
         sortedDates.forEach(dateStr => {
             const dateObj = new Date(dateStr);
@@ -157,13 +157,16 @@ function renderList() {
             // Calculate daily total
             const dailyTotal = grouped[dateStr].reduce((sum, e) => sum + Number(e.amount), 0);
 
+            const groupCard = document.createElement('div');
+            groupCard.className = 'date-group-card';
+
             const dateHeader = document.createElement('div');
             dateHeader.className = 'list-date-header';
             dateHeader.innerHTML = `
                 <span>${dateObj.getDate()}일 (${dayOfWeek})</span>
                 <span class="daily-total">${formatCurrency(dailyTotal)}</span>
             `;
-            grid.appendChild(dateHeader);
+            groupCard.appendChild(dateHeader);
 
             const itemList = document.createElement('ul');
             itemList.className = 'expense-list';
@@ -174,8 +177,8 @@ function renderList() {
                 li.className = 'expense-item';
                 li.innerHTML = `
                     <div class="item-info">
-                        <span class="item-vendor">${exp.vendor}</span>
-                        <span class="item-desc">${exp.content}</span>
+                        <span class="item-vendor">${escapeHtml(exp.vendor)}</span>
+                        <span class="item-desc">${escapeHtml(exp.content)}</span>
                     </div>
                     <div class="item-right">
                         <span class="item-amount">${formatCurrency(exp.amount)}</span>
@@ -183,17 +186,60 @@ function renderList() {
                 `;
                 itemList.appendChild(li);
             });
-            grid.appendChild(itemList);
+            groupCard.appendChild(itemList);
+            grid.appendChild(groupCard);
         });
     }
 
-    // Monthly Total
+    // Monthly Total & Previous Month Comparison
     const monthlyTotal = monthlyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
     document.getElementById('monthlyTotal').textContent = formatCurrency(monthlyTotal);
 
-    // Update Stats tab summary as well
     const statsTotalEl = document.getElementById('statsMonthlyTotal');
     if (statsTotalEl) statsTotalEl.textContent = formatCurrency(monthlyTotal);
+
+    const calendarTotalEl = document.getElementById('calendarMonthlyTotal');
+    if (calendarTotalEl) calendarTotalEl.textContent = formatCurrency(monthlyTotal);
+
+    const prevDate = new Date(year, month - 1, 1);
+    const prevTotal = expenses
+        .filter(e => {
+            const eDate = new Date(e.date);
+            return eDate.getFullYear() === prevDate.getFullYear() && eDate.getMonth() === prevDate.getMonth();
+        })
+        .reduce((sum, e) => sum + Number(e.amount), 0);
+
+    updateDeltaBadge(document.getElementById('monthlyDelta'), monthlyTotal, prevTotal);
+    updateDeltaBadge(document.getElementById('statsMonthlyDelta'), monthlyTotal, prevTotal);
+    updateDeltaBadge(document.getElementById('calendarMonthlyDelta'), monthlyTotal, prevTotal);
+}
+
+function updateDeltaBadge(el, currentTotal, prevTotal) {
+    if (!el) return;
+    el.classList.remove('hidden', 'up', 'down', 'neutral');
+
+    if (prevTotal === 0 && currentTotal === 0) {
+        el.classList.add('hidden');
+        return;
+    }
+    if (prevTotal === 0) {
+        el.textContent = '전월 내역 없음';
+        el.classList.add('neutral');
+        return;
+    }
+
+    const diff = currentTotal - prevTotal;
+    const pct = Math.abs((diff / prevTotal) * 100).toFixed(1);
+    if (diff > 0) {
+        el.textContent = `${pct}% ▲`;
+        el.classList.add('up');
+    } else if (diff < 0) {
+        el.textContent = `${pct}% ▼`;
+        el.classList.add('down');
+    } else {
+        el.textContent = '동일';
+        el.classList.add('neutral');
+    }
 }
 
 
@@ -202,8 +248,51 @@ function renderList() {
 function clearCalendarDetails() {
     const detailsContainer = document.getElementById('calendarDetails');
     if (detailsContainer) {
-        detailsContainer.innerHTML = `<div style="text-align: center; color: #888; padding: 2rem;">날짜를 선택하면 거래 내역이 표시됩니다.</div>`;
+        detailsContainer.innerHTML = `<div class="empty-state">날짜를 선택하면 거래 내역이 표시됩니다.</div>`;
     }
+}
+
+// Korean Public Holidays (Fixed Solar + Lunar/Substitute Holidays 2023-2028)
+const KR_FIXED_HOLIDAYS = new Set([
+    '01-01', // 신정
+    '03-01', // 삼일절
+    '05-05', // 어린이날
+    '06-06', // 현충일
+    '08-15', // 광복절
+    '10-03', // 개천절
+    '10-09', // 한글날
+    '12-25', // 성탄절
+]);
+
+const KR_VARIABLE_HOLIDAYS = new Set([
+    // 2023
+    '2023-01-21', '2023-01-22', '2023-01-23', '2023-01-24',
+    '2023-05-27', '2023-05-29',
+    '2023-09-28', '2023-09-29', '2023-09-30', '2023-10-02',
+    // 2024
+    '2024-02-09', '2024-02-10', '2024-02-11', '2024-02-12',
+    '2024-04-10', '2024-05-06', '2024-05-15',
+    '2024-09-16', '2024-09-17', '2024-09-18', '2024-10-01',
+    // 2025
+    '2025-01-27', '2025-01-28', '2025-01-29', '2025-01-30',
+    '2025-03-03', '2025-05-05', '2025-05-06',
+    '2025-10-05', '2025-10-06', '2025-10-07', '2025-10-08',
+    // 2026
+    '2026-02-16', '2026-02-17', '2026-02-18',
+    '2026-03-02', '2026-05-24', '2026-05-25', '2026-06-03',
+    '2026-08-17', '2026-09-24', '2026-09-25', '2026-09-26', '2026-10-05',
+    // 2027
+    '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09',
+    '2027-05-13', '2027-08-16',
+    '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-04', '2027-10-11', '2027-12-27',
+    // 2028
+    '2028-01-26', '2028-01-27', '2028-01-28',
+    '2028-04-12', '2028-05-02',
+    '2028-10-02', '2028-10-03', '2028-10-04', '2028-10-05',
+]);
+
+function isKoreanHoliday(dateStr) {
+    return KR_FIXED_HOLIDAYS.has(dateStr.slice(5)) || KR_VARIABLE_HOLIDAYS.has(dateStr);
 }
 
 function renderCalendar() {
@@ -249,6 +338,9 @@ function renderCalendar() {
         grouped[dateStr].add(e.vendor);
     });
 
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${(today.getMonth() + 1).toString().padStart(2, '0')}-${today.getDate().toString().padStart(2, '0')}`;
+
     // Days cells
     for (let day = 1; day <= daysInMonth; day++) {
         const cell = document.createElement('div');
@@ -256,20 +348,30 @@ function renderCalendar() {
         
         const dateStr = `${year}-${(month + 1).toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
         cell.dataset.date = dateStr;
+        if (dateStr === todayStr) cell.classList.add('today');
+        if (isKoreanHoliday(dateStr)) cell.classList.add('holiday');
 
         const dateEl = document.createElement('div');
         dateEl.className = 'calendar-date';
         dateEl.textContent = day;
         cell.appendChild(dateEl);
 
-        // Add vendors if any
+        // Add vendors if any (limit to 2 chips + "+N" badge for balanced row heights)
         if (grouped[dateStr]) {
-            grouped[dateStr].forEach(vendor => {
+            const vendorList = Array.from(grouped[dateStr]);
+            const maxVisible = 2;
+            vendorList.slice(0, maxVisible).forEach(vendor => {
                 const vTag = document.createElement('div');
                 vTag.className = 'calendar-vendor-text';
                 vTag.textContent = vendor;
                 cell.appendChild(vTag);
             });
+            if (vendorList.length > maxVisible) {
+                const moreTag = document.createElement('div');
+                moreTag.className = 'calendar-vendor-more';
+                moreTag.textContent = `+${vendorList.length - maxVisible}`;
+                cell.appendChild(moreTag);
+            }
         }
 
         cell.addEventListener('click', () => {
@@ -290,7 +392,7 @@ function renderCalendarDetails(dateStr) {
     const dailyExpenses = expenses.filter(e => e.date.substring(0, 10) === dateStr);
 
     if (dailyExpenses.length === 0) {
-        detailsContainer.innerHTML = `<div style="text-align: center; color: #888; padding: 2rem;">선택한 날짜에 거래 내역이 없습니다.</div>`;
+        detailsContainer.innerHTML = `<div class="empty-state">선택한 날짜에 거래 내역이 없습니다.</div>`;
         return;
     }
 
@@ -301,23 +403,25 @@ function renderCalendarDetails(dateStr) {
     const dailyTotal = dailyExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
 
     detailsContainer.innerHTML = `
-        <div class="list-date-header">
-            <span>${dateObj.getDate()}일 (${dayOfWeek})</span>
-            <span class="daily-total">${formatCurrency(dailyTotal)}</span>
+        <div class="date-group-card">
+            <div class="list-date-header">
+                <span>${dateObj.getDate()}일 (${dayOfWeek})</span>
+                <span class="daily-total">${formatCurrency(dailyTotal)}</span>
+            </div>
+            <ul class="expense-list">
+                ${dailyExpenses.map(exp => `
+                    <li class="expense-item">
+                        <div class="item-info">
+                            <span class="item-vendor">${escapeHtml(exp.vendor)}</span>
+                            <span class="item-desc">${escapeHtml(exp.content)}</span>
+                        </div>
+                        <div class="item-right">
+                            <span class="item-amount">${formatCurrency(exp.amount)}</span>
+                        </div>
+                    </li>
+                `).join('')}
+            </ul>
         </div>
-        <ul class="expense-list">
-            ${dailyExpenses.map(exp => `
-                <li class="expense-item">
-                    <div class="item-info">
-                        <span class="item-vendor">${exp.vendor}</span>
-                        <span class="item-desc">${exp.content}</span>
-                    </div>
-                    <div class="item-right">
-                        <span class="item-amount">${formatCurrency(exp.amount)}</span>
-                    </div>
-                </li>
-            `).join('')}
-        </ul>
     `;
 }
 
@@ -412,11 +516,21 @@ window.toggleVendorDetails = (event, vendorName, year, detailsDiv) => {
     if (event) event.stopPropagation();
     if (!detailsDiv) return;
 
+    const card = detailsDiv.closest('.vendor-card');
+    if (card) {
+        card.querySelectorAll('.year-chip').forEach(chip => chip.classList.remove('active'));
+    }
+
     // If it's already open for the same year, close it
     if (!detailsDiv.classList.contains('hidden') && detailsDiv.dataset.currentYear === year) {
         detailsDiv.classList.add('hidden');
         detailsDiv.dataset.currentYear = '';
         return;
+    }
+
+    if (event && event.target) {
+        const activeBtn = event.target.closest('.year-chip');
+        if (activeBtn) activeBtn.classList.add('active');
     }
 
     const relevantExpenses = expenses.filter(e =>
@@ -443,21 +557,15 @@ let monthlyChart = null;
 let vendorChart = null;
 
 
-// Helper for dynamic colors
+// Helper for dynamic colors (Modern Fintech Blue-Indigo Scale)
 function getColorForValue(value, max) {
-    if (value === 0) return '#e0e0e0'; // Gray for zero
+    if (value === 0) return '#E2E8F0';
 
-    // Calculate ratio (0 to 1)
     const ratio = max > 0 ? value / max : 0;
-
-    // Interpolate between Green (low) and Red (high)
-    // Low (0.0): #4CAF50 (Green) -> High (1.0): #FF5252 (Red)
-    // We can use HSL for smoother transition.
-    // Green is approx 120deg, Red is 0deg.
-    // Let's vary Hue from 120 (Green) down to 0 (Red).
-
-    const hue = ((1 - ratio) * 100 + 200).toString(10); // From 200 (Blue, low expense) to 300 (Purple, high expense)
-    return `hsl(${hue}, 80%, 65%)`;
+    // Soft sky blue (low) -> Deep royal blue/indigo (high)
+    const hue = Math.round(212 + ratio * 22);
+    const lightness = Math.round(74 - ratio * 24);
+    return `hsl(${hue}, 82%, ${lightness}%)`;
 }
 
 function renderStats() {

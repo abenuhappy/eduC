@@ -4,27 +4,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>카드 거래처 일별 관리 | Expense Tracker</title>
+    <title>카드 거래처 일별 관리</title>
     <link rel="stylesheet" href="style.css">
     <!-- Chart.js for Statistics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap"
+    <link rel="stylesheet" as="style" crossorigin
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
         rel="stylesheet">
 </head>
 
 <body>
 
     <header>
-        <div class="header-content">
-            <h1>카드 거래처 일별 관리</h1>
-            <p class="header-subtitle">Expense Tracker</p>
+        <div class="header-inner">
+            <div class="header-content">
+                <div class="brand">
+                    <span class="brand-badge" aria-hidden="true">₩</span>
+                    <div>
+                        <h1>카드 거래처 일별 관리</h1>
+                    </div>
+                </div>
+            </div>
+            <nav role="tablist" aria-label="메인 메뉴">
+                <button type="button" class="nav-btn active" data-tab="calendar" role="tab"
+                    aria-selected="true">월별</button>
+                <button type="button" class="nav-btn" data-tab="list" role="tab" aria-selected="false">내역</button>
+                <button type="button" class="nav-btn" data-tab="vendors" role="tab" aria-selected="false">거래처</button>
+                <button type="button" class="nav-btn" data-tab="stats" role="tab" aria-selected="false"
+                    id="stats-tab">통계</button>
+            </nav>
         </div>
-        <nav role="tablist" aria-label="메인 메뉴">
-            <button type="button" class="nav-btn active" data-tab="calendar" role="tab" aria-selected="true">월별</button>
-            <button type="button" class="nav-btn" data-tab="list" role="tab" aria-selected="false">내역</button>
-            <button type="button" class="nav-btn" data-tab="vendors" role="tab" aria-selected="false">거래처</button>
-            <button type="button" class="nav-btn" data-tab="stats" role="tab" aria-selected="false" id="stats-tab">통계</button>
-        </nav>
     </header>
 
     <!-- Loading Overlay -->
@@ -35,26 +45,46 @@
 
     <main id="app">
         <!-- Shared Month Selector -->
-        <div id="sharedMonthSelector" class="month-selector" style="margin-bottom: 1rem;" aria-label="월 선택">
-            <button type="button" id="prevMonth" aria-label="이전 달">&lt;</button>
+        <div id="sharedMonthSelector" class="month-selector" aria-label="월 선택">
+            <button type="button" id="prevMonth" aria-label="이전 달">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </button>
             <span id="currentMonthLabel" aria-live="polite">2024. 01</span>
-            <button type="button" id="nextMonth" aria-label="다음 달">&gt;</button>
+            <button type="button" id="nextMonth" aria-label="다음 달">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </button>
         </div>
 
         <!-- Calendar View (Monthly) -->
         <section id="calendar" class="view active" role="tabpanel" aria-label="월별 캘린더">
+            <div class="calendar-summary-bar">
+                <span class="summary-label">월 합계</span>
+                <div class="calendar-summary-right">
+                    <span id="calendarMonthlyTotal" class="calendar-summary-amount">0원</span>
+                    <span id="calendarMonthlyDelta" class="delta-badge neutral hidden"></span>
+                </div>
+            </div>
             <div id="calendarGrid" class="calendar-grid">
                 <!-- Javascript will populate this -->
             </div>
-            <div id="calendarDetails" class="expense-list-grid" style="margin-top: 1rem;">
-                <div style="text-align: center; color: #888; padding: 2rem;">날짜를 선택하면 거래 내역이 표시됩니다.</div>
+            <div id="calendarDetails" class="expense-list-grid calendar-details-box">
+                <div class="empty-state">날짜를 선택하면 거래 내역이 표시됩니다.</div>
             </div>
         </section>
 
         <!-- List View -->
         <section id="list" class="view hidden" role="tabpanel" aria-label="내역 목록">
-            <div class="monthly-summary" style="margin-top: 0; margin-bottom: 1rem;">
-                <span>선택한 달 총 지출:</span>
+            <div class="monthly-summary hero-summary">
+                <div class="summary-top">
+                    <span class="summary-label">선택한 달 총 지출</span>
+                    <span id="monthlyDelta" class="delta-badge neutral hidden"></span>
+                </div>
                 <span id="monthlyTotal" class="amount">0원</span>
             </div>
             <div id="expenseListGrid" class="expense-list-grid">
@@ -71,32 +101,42 @@
 
         <!-- Stats View -->
         <section id="stats" class="view hidden" role="tabpanel" aria-labelledby="stats-tab" aria-label="통계">
-            <div class="monthly-summary" style="margin-top: 0; margin-bottom: 2rem;">
-                <span>선택한 달 총 지출:</span>
+            <div class="monthly-summary hero-summary">
+                <div class="summary-top">
+                    <span class="summary-label">선택한 달 총 지출</span>
+                    <span id="statsMonthlyDelta" class="delta-badge neutral hidden"></span>
+                </div>
                 <span id="statsMonthlyTotal" class="amount">0원</span>
             </div>
             <div class="chart-container">
-                <h3>월별 추이</h3>
+                <div class="chart-header">
+                    <h3>월별 추이</h3>
+                    <span class="chart-sub">최근 12개월</span>
+                </div>
                 <div class="canvas-wrapper">
                     <canvas id="monthlyChart"></canvas>
                 </div>
             </div>
             <div class="chart-container">
-                <h3>거래처별 월평균</h3>
+                <div class="chart-header">
+                    <h3>거래처별 월평균</h3>
+                    <span class="chart-sub">거래 발생 월 기준</span>
+                </div>
                 <div class="canvas-wrapper">
                     <canvas id="vendorChart"></canvas>
                 </div>
             </div>
             <div class="chart-container">
-                <h3>카테고리별 월평균</h3>
+                <div class="chart-header">
+                    <h3>카테고리별 월평균</h3>
+                    <span class="chart-sub">거래 발생 월 기준</span>
+                </div>
                 <div class="canvas-wrapper">
                     <canvas id="categoryChart"></canvas>
                 </div>
             </div>
         </section>
     </main>
-
-    <!-- Modals Removed -->
 
     <script src="api.js"></script>
     <script src="script.js"></script>
